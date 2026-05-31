@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jf chat — AI Documentation Assistant for JFrog CLI</title>
+<meta name="description" content="Ask any JFrog question in natural language directly from your terminal. Zero cost, fully local, open source.">
+<style>
+  :root {
+    --green: #40a84b;
+    --green-dim: #1a4a2a;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --yellow: #f59e0b;
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --subtle: #8b949e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,17,23,0.95); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 40px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-badge { width: 28px; height: 28px; background: var(--green); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: white; }
+  .nav-name { font-weight: 700; font-size: 15px; }
+  .nav-links { display: flex; gap: 24px; font-size: 14px; color: var(--subtle); }
+  .nav-links a { color: var(--subtle); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  .nav-cta { background: var(--green); color: white; padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+  .nav-cta:hover { background: #35913f; text-decoration: none; }
+
+  /* HERO */
+  .hero {
+    max-width: 900px; margin: 0 auto; padding: 100px 40px 80px;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block; background: var(--green-dim); color: var(--green);
+    border: 1px solid var(--green); border-radius: 20px;
+    padding: 4px 14px; font-size: 12px; font-weight: 600; margin-bottom: 24px;
+  }
+  .hero h1 { font-size: 64px; font-weight: 800; line-height: 1.1; margin-bottom: 20px; }
+  .hero h1 span { color: var(--green); }
+  .hero p { font-size: 20px; color: var(--subtle); max-width: 600px; margin: 0 auto 36px; }
+  .hero-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary { background: var(--green); color: white; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; }
+  .btn-primary:hover { background: #35913f; text-decoration: none; }
+  .btn-secondary { background: var(--bg2); color: var(--text); border: 1px solid var(--border); padding: 12px 28px; border-radius: 8px; font-size: 15px; }
+  .btn-secondary:hover { background: var(--bg3); text-decoration: none; }
+
+  /* TERMINAL DEMO */
+  .terminal-section { max-width: 820px; margin: 0 auto; padding: 0 40px 80px; }
+  .terminal {
+    background: #010409; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  }
+  .terminal-bar { background: var(--bg2); padding: 12px 16px; display: flex; align-items: center; gap: 6px; }
+  .terminal-bar span { width: 11px; height: 11px; border-radius: 50%; }
+  .t-r { background: #ff5f57; } .t-y { background: #febc2e; } .t-g { background: #28c840; }
+  .t-title { color: var(--subtle); font-size: 12px; margin-left: 8px; font-family: monospace; }
+  .terminal-body { padding: 24px; font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; line-height: 1.9; }
+  .p { color: var(--green); } .c { color: var(--text); } .o { color: var(--subtle); } .oa { color: #c9d1d9; }
+  .ac { color: var(--green); }
+  .cursor { display: inline-block; width: 8px; height: 14px; background: var(--green); animation: blink 1s infinite; vertical-align: text-bottom; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* STATS */
+  .stats { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .stats-inner { max-width: 900px; margin: 0 auto; padding: 48px 40px; display: grid; grid-template-columns: repeat(4,1fr); gap: 32px; text-align: center; }
+  .stat-num { font-size: 40px; font-weight: 800; color: var(--green); }
+  .stat-label { font-size: 13px; color: var(--subtle); margin-top: 4px; }
+
+  /* SECTION */
+  section { max-width: 900px; margin: 0 auto; padding: 80px 40px; }
+  section h2 { font-size: 36px; font-weight: 700; margin-bottom: 12px; }
+  section .section-sub { font-size: 18px; color: var(--subtle); margin-bottom: 48px; }
+
+  /* FEATURES GRID */
+  .features { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+  .feature { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 24px; transition: border-color 0.2s; }
+  .feature:hover { border-color: rgba(64,168,75,0.4); }
+  .feature-icon { font-size: 28px; margin-bottom: 12px; }
+  .feature h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .feature p { font-size: 13px; color: var(--subtle); line-height: 1.6; }
+
+  /* HOW IT WORKS */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
+  .flow-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; font-size: 13px; text-align: center; }
+  .flow-box .fl { font-size: 10px; color: var(--subtle); margin-top: 2px; }
+  .flow-arrow { color: var(--green); font-size: 18px; }
+
+  /* CODE BLOCK */
+  .code-block { background: #010409; border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; font-family: monospace; font-size: 13px; line-height: 1.8; overflow-x: auto; }
+  .code-block .comment { color: var(--subtle); }
+  .code-block .cmd { color: var(--green); }
+
+  /* COST TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th { color: var(--subtle); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 14px 16px; font-size: 14px; border-bottom: 1px solid var(--bg2); }
+  tr:last-child td { border-bottom: none; }
+  .highlight-row td { background: rgba(64,168,75,0.05); color: var(--green); font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .bg { background: rgba(64,168,75,0.15); color: var(--green); border: 1px solid rgba(64,168,75,0.3); }
+  .br { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+
+  /* CTA SECTION */
+  .cta-section { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .cta-inner { max-width: 900px; margin: 0 auto; padding: 80px 40px; text-align: center; }
+  .cta-inner h2 { font-size: 40px; font-weight: 800; margin-bottom: 16px; }
+  .cta-inner p { font-size: 18px; color: var(--subtle); margin-bottom: 40px; }
+
+  /* FOOTER */
+  footer { max-width: 900px; margin: 0 auto; padding: 40px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 13px; color: var(--subtle); flex-wrap: wrap; gap: 16px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .hero h1 { font-size: 40px; }
+    .features { grid-template-columns: 1fr; }
+    .stats-inner { grid-template-columns: repeat(2,1fr); }
+    nav { padding: 12px 20px; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="nav-badge">jf</div>
+    <span class="nav-name">jf chat</span>
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#quickstart">Quickstart</a>
+    <a href="https://github.com/agrasth/jfrog-ai-server/blob/master/ARCHITECTURE.md">Architecture</a>
+  </div>
+  <a class="nav-cta" href="https://github.com/agrasth/jfrog-ai-server">View on GitHub</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">✦ Built for JFrog CLI · Open Source · Zero Cost</div>
+  <h1>AI documentation<br>assistant for <span>jf</span></h1>
+  <p>Ask any JFrog question in natural language. Get accurate answers grounded in official documentation — without leaving your terminal.</p>
+  <div class="hero-buttons">
+    <a class="btn-primary" href="#quickstart">Get started →</a>
+    <a class="btn-secondary" href="https://github.com/agrasth/jfrog-ai-server">View on GitHub</a>
+  </div>
+</div>
+
+<!-- TERMINAL DEMO -->
+<div class="terminal-section">
+  <div class="terminal">
+    <div class="terminal-bar">
+      <span class="t-r"></span><span class="t-y"></span><span class="t-g"></span>
+      <span class="t-title">terminal — jf chat</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="p">❯ </span><span class="c">jf chat "is there a native mode for Maven?"</span></div>
+      <div style="margin-top:10px">
+        <span class="oa">Yes. Enable it by setting </span><span class="ac">JFROG_RUN_NATIVE=true</span><span class="oa">. This bypasses</span>
+      </div>
+      <div><span class="oa">jf mvn-config and all .jfrog/ YAML config. Build-info is</span></div>
+      <div><span class="oa">still collected when </span><span class="ac">--build-name</span><span class="oa"> and </span><span class="ac">--build-number</span><span class="oa"> are set.</span></div>
+      <div style="margin-top:16px"><span class="p">❯ </span><span class="c">jf chat --interactive</span></div>
+      <div style="margin-top:6px"><span style="color:var(--green)">You: </span><span class="o">how do I configure Xray policies?</span></div>
+      <div><span style="color:var(--blue)">jf:  </span><span class="oa">Create a policy under Administration → Xray → Watches &amp; Policies...</span></div>
+      <div style="margin-top:4px"><span style="color:var(--green)">You: </span><span class="o">what about severity thresholds?</span></div>
+      <div><span style="color:var(--blue)">jf:  </span><span class="oa">(uses context from previous answer) Set minimum severity...</span></div>
+      <div style="margin-top:4px"><span class="cursor"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stats-inner">
+    <div>
+      <div class="stat-num">12</div>
+      <div class="stat-label">JFrog products indexed</div>
+    </div>
+    <div>
+      <div class="stat-num">13,466</div>
+      <div class="stat-label">searchable doc chunks</div>
+    </div>
+    <div>
+      <div class="stat-num">$0</div>
+      <div class="stat-label">cost per query</div>
+    </div>
+    <div>
+      <div class="stat-num">100%</div>
+      <div class="stat-label">local — no data leaves JFrog</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <h2>Everything you need in the CLI</h2>
+  <p class="section-sub">Built into jfrog-cli. No new tools to install. Works anywhere jf works.</p>
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">💰</div>
+      <h3 style="color:var(--green)">Zero cost per query</h3>
+      <p>Open-source Llama 3 8B model. No API billing. No per-token charges. Runs on JFrog infrastructure you already own.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔒</div>
+      <h3 style="color:var(--blue)">Fully private</h3>
+      <p>Model runs on JFrog servers. User queries never leave your environment. Air-gapped deployments supported.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📚</div>
+      <h3 style="color:var(--purple)">13k+ doc chunks</h3>
+      <p>Covers Artifactory, Xray, Pipelines, Security, Governance, Integrations, and 6 more JFrog products.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">💬</div>
+      <h3 style="color:var(--green)">Multi-turn conversation</h3>
+      <p>Follow-up questions remember context. Ask "what about snapshots?" after a Maven answer and get a relevant response.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔗</div>
+      <h3 style="color:var(--yellow)">Source citations</h3>
+      <p>Every answer shows which documentation file it came from. Grounded, verifiable, no hallucination.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔄</div>
+      <h3 style="color:var(--blue)">Auto-updated daily</h3>
+      <p>GitHub Actions re-indexes all doc repos every night. Answers are always based on the latest official documentation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" style="background:var(--bg2);margin:0;max-width:100%;padding:80px 0">
+  <div style="max-width:900px;margin:0 auto;padding:0 40px">
+    <h2>How it works</h2>
+    <p class="section-sub">RAG — Retrieval-Augmented Generation. The model finds the right docs, then writes the answer.</p>
+
+    <div class="flow">
+      <div class="flow-box" style="border-color:rgba(64,168,75,0.4)">
+        <div style="color:var(--green);font-weight:600">12 rdme-* repos</div>
+        <div class="fl">GitHub</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div>Chunker</div>
+        <div class="fl">13,466 chunks</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div>Embedder</div>
+        <div class="fl">384-dim vectors</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:rgba(96,165,250,0.4)">
+        <div style="color:var(--blue)">FAISS Index</div>
+        <div class="fl">Artifactory</div>
+      </div>
+    </div>
+
+    <div style="text-align:left;margin-bottom:8px;color:var(--green)">↓ at query time</div>
+
+    <div class="flow">
+      <div class="flow-box">
+        <div>Your query</div>
+        <div class="fl">jf chat "..."</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:rgba(96,165,250,0.4)">
+        <div style="color:var(--blue)">FAISS search</div>
+        <div class="fl">top-3 chunks</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:rgba(167,139,250,0.4)">
+        <div style="color:var(--purple)">Llama 3 8B</div>
+        <div class="fl">generates answer</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:rgba(64,168,75,0.4)">
+        <div style="color:var(--green)">Streams to CLI</div>
+        <div class="fl">token by token</div>
+      </div>
+    </div>
+
+    <div style="margin-top:32px;background:rgba(64,168,75,0.05);border:1px solid rgba(64,168,75,0.2);border-radius:8px;padding:16px 20px;font-size:14px;color:#6ee7b7">
+      The model only knows what's in the retrieved chunks — answers are always grounded in official JFrog documentation, never in the model's general training.
+    </div>
+  </div>
+</section>
+
+<!-- QUICKSTART -->
+<section id="quickstart">
+  <h2>Quickstart</h2>
+  <p class="section-sub">Set up the inference server and start chatting.</p>
+
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div>
+      <div style="font-size:12px;color:var(--subtle);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Step 1 — Clone and install</div>
+      <div class="code-block">
+        <div class="comment"># Clone the server</div>
+        <div><span class="cmd">git clone https://github.com/agrasth/jfrog-ai-server</span></div>
+        <div><span class="cmd">cd jfrog-ai-server</span></div>
+        <div><span class="cmd">python3 -m venv .venv && source .venv/bin/activate</span></div>
+        <div><span class="cmd">pip install -r requirements.txt</span></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--subtle);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Step 2 — Get the model and index</div>
+      <div class="code-block">
+        <div class="comment"># Download Llama 3 8B (4.6 GB)</div>
+        <div><span class="cmd">hf download bartowski/Meta-Llama-3-8B-Instruct-GGUF Meta-Llama-3-8B-Instruct-Q4_K_M.gguf --local-dir models</span></div>
+        <div><span class="cmd">mv models/Meta-Llama-3-8B-Instruct-Q4_K_M.gguf models/llama3-8b-q4.gguf</span></div>
+        <div style="margin-top:8px" class="comment"># Build the index (or download from Artifactory)</div>
+        <div><span class="cmd">git clone https://github.com/agrasth/jfrog-ai-indexer && cd jfrog-ai-indexer</span></div>
+        <div><span class="cmd">pip install -r requirements.txt && python index.py</span></div>
+        <div><span class="cmd">cp output/faiss.index output/chunks.json ../jfrog-ai-server/output/</span></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--subtle);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Step 3 — Start the server</div>
+      <div class="code-block">
+        <div><span class="cmd">cd jfrog-ai-server</span></div>
+        <div><span class="cmd">INDEX_PATH=output/faiss.index CHUNKS_PATH=output/chunks.json MODEL_PATH=models/llama3-8b-q4.gguf uvicorn main:app --port 8080</span></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--subtle);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Step 4 — Chat</div>
+      <div class="code-block">
+        <div><span class="cmd">JFROG_CHAT_URL=http://localhost:8080 jf chat "how do I publish a Maven artifact?"</span></div>
+        <div style="margin-top:8px"><span class="cmd">JFROG_CHAT_URL=http://localhost:8080 jf chat --interactive</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COST -->
+<section style="background:var(--bg2);margin:0;max-width:100%;padding:80px 0">
+  <div style="max-width:900px;margin:0 auto;padding:0 40px">
+    <h2>Zero cost architecture</h2>
+    <p class="section-sub">At 10k daily active users × 5 queries/day — OpenAI would cost $250k+/month. jf chat costs nothing.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Approach</th>
+          <th>Cost per 1M queries</th>
+          <th>Data privacy</th>
+          <th>Works offline</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>OpenAI GPT-4o</td>
+          <td style="color:#f87171">$5,000 – $15,000</td>
+          <td><span class="badge br">Leaves JFrog infra</span></td>
+          <td><span class="badge br">No</span></td>
+        </tr>
+        <tr>
+          <td>Anthropic Claude</td>
+          <td style="color:#f87171">$3,000 – $9,000</td>
+          <td><span class="badge br">Leaves JFrog infra</span></td>
+          <td><span class="badge br">No</span></td>
+        </tr>
+        <tr class="highlight-row">
+          <td>✦ jf chat (Llama 3 + RAG)</td>
+          <td>$0</td>
+          <td><span class="badge bg">Fully local</span></td>
+          <td><span class="badge bg">Yes</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-inner">
+    <h2>Ready to try it?</h2>
+    <p>Open source, free to use, and already working. Set up takes 10 minutes.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a class="btn-primary" href="https://github.com/agrasth/jfrog-ai-server">View jfrog-ai-server →</a>
+      <a class="btn-secondary" href="https://github.com/agrasth/jfrog-ai-indexer">View jfrog-ai-indexer</a>
+      <a class="btn-secondary" href="https://github.com/agrasth/jfrog-ai-server/blob/master/ARCHITECTURE.md">Architecture docs</a>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div style="width:20px;height:20px;background:var(--green);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:white">jf</div>
+    <span>jf chat — AI Documentation Assistant for JFrog CLI</span>
+  </div>
+  <div style="display:flex;gap:20px">
+    <a href="https://github.com/agrasth/jfrog-ai-server" style="color:var(--subtle)">Server</a>
+    <a href="https://github.com/agrasth/jfrog-ai-indexer" style="color:var(--subtle)">Indexer</a>
+    <a href="https://github.com/agrasth/jfrog-ai-server/blob/master/ARCHITECTURE.md" style="color:var(--subtle)">Architecture</a>
+    <a href="https://github.com/jfrog/jfrog-cli" style="color:var(--subtle)">JFrog CLI</a>
+  </div>
+</footer>
+
+</body>
+</html>
