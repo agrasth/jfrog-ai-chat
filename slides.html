@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jf chat — AI Documentation Assistant</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Slide container */
+  .deck { width: 100%; height: 100vh; position: relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 100;
+  }
+  .nav button {
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #e6edf3;
+    padding: 8px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .nav button:hover { background: #30363d; }
+  .nav button:disabled { opacity: 0.3; cursor: default; }
+  .slide-counter {
+    color: #6b7280;
+    font-size: 12px;
+    min-width: 60px;
+    text-align: center;
+  }
+
+  /* Progress dots */
+  .dots {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #21262d;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .dot.active { background: #40a84b; }
+
+  /* JFrog logo area */
+  .jf-logo {
+    position: fixed;
+    top: 20px;
+    left: 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+  }
+  .jf-badge {
+    width: 28px; height: 28px;
+    background: #40a84b;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; color: white;
+  }
+  .jf-label { color: #40a84b; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+
+  /* Typography */
+  .slide-tag {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 56px; font-weight: 800; line-height: 1.1; }
+  h2 { font-size: 38px; font-weight: 700; line-height: 1.2; }
+  h3 { font-size: 22px; font-weight: 600; }
+  .accent { color: #40a84b; }
+  .blue { color: #60a5fa; }
+  .yellow { color: #f59e0b; }
+  .purple { color: #a78bfa; }
+  .subtle { color: #8b949e; }
+  .tagline { font-size: 20px; color: #8b949e; margin-top: 12px; font-weight: 400; }
+  .big-subtitle { font-size: 22px; color: #8b949e; margin-top: 16px; max-width: 680px; text-align: center; line-height: 1.5; }
+
+  /* Terminal mockup */
+  .terminal {
+    background: #010409;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 700px;
+  }
+  .terminal-bar {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .terminal-bar span { width: 10px; height: 10px; border-radius: 50%; }
+  .t-red { background: #ff5f57; }
+  .t-yellow { background: #febc2e; }
+  .t-green { background: #28c840; }
+  .terminal-title { color: #6b7280; font-size: 11px; margin-left: 8px; font-family: monospace; }
+  .terminal-body { padding: 20px; font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; line-height: 1.8; }
+  .prompt { color: #40a84b; }
+  .cmd { color: #e6edf3; }
+  .output { color: #8b949e; }
+  .output-highlight { color: #c9d1d9; }
+  .cursor { display: inline-block; width: 8px; height: 14px; background: #40a84b; animation: blink 1s infinite; vertical-align: text-bottom; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: #40a84b44; }
+  .card-icon { font-size: 24px; margin-bottom: 10px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; }
+  .card p { font-size: 12px; color: #8b949e; line-height: 1.5; }
+
+  /* Two column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; width: 100%; max-width: 900px; align-items: start; }
+
+  /* Stat blocks */
+  .stats { display: flex; gap: 40px; margin-top: 20px; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 42px; font-weight: 800; color: #40a84b; line-height: 1; }
+  .stat-label { font-size: 12px; color: #8b949e; margin-top: 4px; }
+
+  /* Flow diagram */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 24px;
+  }
+  .flow-box {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    text-align: center;
+    min-width: 100px;
+  }
+  .flow-box .small { font-size: 10px; color: #6b7280; margin-top: 2px; }
+  .flow-arrow { color: #40a84b; font-size: 20px; }
+
+  /* Cost comparison */
+  .cost-table { width: 100%; max-width: 700px; border-collapse: collapse; }
+  .cost-table th { color: #6b7280; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 8px 16px; text-align: left; border-bottom: 1px solid #21262d; }
+  .cost-table td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid #161b22; }
+  .cost-table tr:last-child td { border-bottom: none; }
+  .cost-table .highlight-row td { background: #0d2818; color: #40a84b; font-weight: 600; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: #0d2818; color: #40a84b; border: 1px solid #1a4a2a; }
+  .badge-red { background: #2a0a0a; color: #f87171; border: 1px solid #4a1a1a; }
+  .badge-yellow { background: #2a1f00; color: #f59e0b; border: 1px solid #4a3800; }
+
+  /* Architecture boxes */
+  .arch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 900px; }
+  .arch-box { background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 16px; }
+  .arch-box .repo-tag { font-size: 10px; color: #6b7280; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .arch-box h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .arch-box .file-list { font-family: monospace; font-size: 11px; color: #8b949e; line-height: 1.8; }
+  .arch-box .file-list .fn { color: #60a5fa; }
+
+  /* Deployment diagram */
+  .deploy-flow { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 700px; }
+  .deploy-row { display: flex; align-items: center; gap: 12px; }
+  .deploy-box { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px 16px; font-size: 12px; flex: 1; }
+  .deploy-box.art { border-color: #40a84b44; }
+  .deploy-box .dlabel { font-size: 10px; color: #6b7280; margin-bottom: 3px; letter-spacing: 1px; text-transform: uppercase; }
+  .deploy-box .dval { font-family: monospace; color: #c9d1d9; }
+  .deploy-arrow-down { text-align: center; color: #40a84b; font-size: 18px; }
+
+  /* CTA */
+  .cta-terminal { background: #010409; border: 1px solid #40a84b; border-radius: 10px; padding: 20px 28px; font-family: monospace; font-size: 14px; line-height: 2; max-width: 600px; }
+
+  /* Trend items */
+  .trend-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 680px; }
+  .trend-item { display: flex; align-items: flex-start; gap: 14px; background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 14px 18px; }
+  .trend-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .trend-text h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .trend-text p { font-size: 12px; color: #8b949e; line-height: 1.4; }
+
+  /* Slide background accents */
+  .glow-green { position: fixed; top: -200px; right: -200px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(64,168,75,0.06) 0%, transparent 70%); pointer-events: none; }
+  .glow-blue { position: fixed; bottom: -200px; left: -200px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(96,165,250,0.05) 0%, transparent 70%); pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div class="glow-green"></div>
+<div class="glow-blue"></div>
+
+<!-- JFrog logo -->
+<div class="jf-logo">
+  <div class="jf-badge">jf</div>
+  <span class="jf-label">JFROG AI</span>
+</div>
+
+<!-- Progress dots -->
+<div class="dots" id="dots"></div>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide active" id="slide-1">
+    <div class="slide-tag">JFrog CLI · 2026</div>
+    <h1><span class="accent">jf chat</span></h1>
+    <div class="tagline">AI Documentation Assistant for JFrog CLI</div>
+    <div style="margin-top: 36px;">
+      <div class="terminal" style="max-width:560px">
+        <div class="terminal-bar">
+          <span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span>
+          <span class="terminal-title">terminal</span>
+        </div>
+        <div class="terminal-body">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat "how do I publish a Maven artifact?"</span></div>
+          <div style="margin-top:10px"><span class="output-highlight">Run </span><span class="accent">jf mvn deploy</span><span class="output-highlight"> after configuring your</span></div>
+          <div><span class="output-highlight">repository with </span><span class="accent">jf mvn-config</span><span class="output-highlight">. Set the</span></div>
+          <div><span class="output-highlight">release repo to </span><span class="blue">libs-release-local</span><span class="output-highlight">.</span></div>
+          <div style="margin-top:4px"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:28px;display:flex;gap:10px">
+      <span class="badge badge-green">Zero cost</span>
+      <span class="badge badge-green">Fully local</span>
+      <span class="badge badge-green">Open source</span>
+      <span class="badge badge-green">13k+ doc chunks</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: Problem -->
+  <div class="slide" id="slide-2">
+    <div class="slide-tag">The Problem</div>
+    <h2>Developers waste time <span class="yellow">searching docs</span></h2>
+    <div class="big-subtitle">JFrog has 12 products, hundreds of commands, and thousands of configuration options. Every question means leaving the terminal.</div>
+    <div class="stats" style="margin-top:40px">
+      <div class="stat">
+        <div class="stat-num yellow">12</div>
+        <div class="stat-label">JFrog products</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num yellow">13,466</div>
+        <div class="stat-label">doc chunks indexed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num yellow">100k+</div>
+        <div class="stat-label">pages of documentation</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num yellow">0</div>
+        <div class="stat-label">in-CLI answers (before today)</div>
+      </div>
+    </div>
+    <div style="margin-top:32px;background:#161b22;border:1px solid #21262d;border-radius:8px;padding:16px 24px;max-width:600px;text-align:center">
+      <span class="subtle" style="font-size:14px">Every time a developer leaves the terminal to search docs,<br>they lose 5–10 minutes of context. Multiply by thousands of users.</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Solution -->
+  <div class="slide" id="slide-3">
+    <div class="slide-tag">The Solution</div>
+    <h2>One command. <span class="accent">Natural language.</span></h2>
+    <div class="big-subtitle">Ask any JFrog question directly in the CLI. Get accurate answers grounded in official documentation — without leaving your terminal.</div>
+    <div style="margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px;width:100%">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span>
+          <span class="terminal-title">Single question</span>
+        </div>
+        <div class="terminal-body" style="font-size:12px">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat "what is a remote repo?"</span></div>
+          <div style="margin-top:8px"><span class="output-highlight">A remote repository proxies</span></div>
+          <div><span class="output-highlight">an external package registry</span></div>
+          <div><span class="output-highlight">and caches artifacts locally.</span></div>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span>
+          <span class="terminal-title">Interactive mode</span>
+        </div>
+        <div class="terminal-body" style="font-size:12px">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat --interactive</span></div>
+          <div style="margin-top:8px"><span class="accent">You: </span><span class="output">how do I scan with Xray?</span></div>
+          <div><span class="blue">jf: </span><span class="output">Run jf scan --watches...</span></div>
+          <div><span class="accent">You: </span><span class="output">what about policies?</span></div>
+          <div><span class="blue">jf: </span><span class="output">(uses context) ...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Live Demo -->
+  <div class="slide" id="slide-4">
+    <div class="slide-tag">Live Demo</div>
+    <h2>See it in <span class="blue">action</span></h2>
+    <div style="margin-top:20px;width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span>
+          <span class="terminal-title">Maven native mode</span>
+        </div>
+        <div class="terminal-body" style="font-size:11px;line-height:1.6;padding:14px">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat "is there a native mode for Maven?"</span></div>
+          <div style="margin-top:8px"><span class="output-highlight">Yes. Enable it by setting</span></div>
+          <div><span class="accent">JFROG_RUN_NATIVE=true</span><span class="output-highlight">. This bypasses</span></div>
+          <div><span class="output-highlight">jf mvn-config and all .jfrog/ YAML</span></div>
+          <div><span class="output-highlight">config. Build-info still collected when</span></div>
+          <div><span class="accent">--build-name</span><span class="output-highlight"> and </span><span class="accent">--build-number</span><span class="output-highlight"> are set.</span></div>
+          <div style="margin-top:4px"><span class="cursor"></span></div>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span>
+          <span class="terminal-title">Xray security policies</span>
+        </div>
+        <div class="terminal-body" style="font-size:11px;line-height:1.6;padding:14px">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat "how do I configure Xray policies?"</span></div>
+          <div style="margin-top:8px"><span class="output-highlight">Create a policy in the Xray UI under</span></div>
+          <div><span class="accent">Administration → Xray → Watches & Policies</span><span class="output-highlight">.</span></div>
+          <div><span class="output-highlight">Define rules by CVE severity, license,</span></div>
+          <div><span class="output-highlight">or operational risk. Attach watches</span></div>
+          <div><span class="output-highlight">to target repositories.</span></div>
+          <div style="margin-top:4px"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;max-width:760px;width:100%">
+      <div style="background:#161b22;border:1px solid #21262d;border-radius:6px;padding:8px 12px;font-size:11px;flex:1;text-align:center">
+        <span class="accent">12 repos</span> <span class="subtle">indexed</span>
+      </div>
+      <div style="background:#161b22;border:1px solid #21262d;border-radius:6px;padding:8px 12px;font-size:11px;flex:1;text-align:center">
+        <span class="blue">FAISS</span> <span class="subtle">vector search</span>
+      </div>
+      <div style="background:#161b22;border:1px solid #21262d;border-radius:6px;padding:8px 12px;font-size:11px;flex:1;text-align:center">
+        <span class="purple">Llama 3 8B</span> <span class="subtle">generates answer</span>
+      </div>
+      <div style="background:#161b22;border:1px solid #21262d;border-radius:6px;padding:8px 12px;font-size:11px;flex:1;text-align:center">
+        <span class="yellow">&lt;3 sec</span> <span class="subtle">response time</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: Why Now -->
+  <div class="slide" id="slide-5">
+    <div class="slide-tag">Why Now</div>
+    <h2>The AI developer tools <span class="purple">moment</span></h2>
+    <div style="margin-top:32px;width:100%;max-width:700px">
+      <div class="trend-list">
+        <div class="trend-item">
+          <div class="trend-icon">🤖</div>
+          <div class="trend-text">
+            <h4>GitHub Copilot crossed 1.8M paid users in 2025</h4>
+            <p>Developers now expect AI assistance built into their tools — not as a separate product, but as a first-class feature of their workflow.</p>
+          </div>
+        </div>
+        <div class="trend-item">
+          <div class="trend-icon">⚡</div>
+          <div class="trend-text">
+            <h4>Open-source LLMs reached production quality</h4>
+            <p>Llama 3 8B runs on commodity hardware with no API cost. The barrier to building private AI tools dropped to near zero in 2024–25.</p>
+          </div>
+        </div>
+        <div class="trend-item">
+          <div class="trend-icon">🏆</div>
+          <div class="trend-text">
+            <h4>JFrog can lead, not follow</h4>
+            <p>No other artifact management or DevSecOps platform has an AI assistant built into their CLI. This is a meaningful competitive differentiator.</p>
+          </div>
+        </div>
+        <div class="trend-item">
+          <div class="trend-icon">🔒</div>
+          <div class="trend-text">
+            <h4>Enterprise wants on-prem AI</h4>
+            <p>Data privacy requirements block CloudAI adoption for many JFrog enterprise customers. A fully local model removes that blocker entirely.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: How it works -->
+  <div class="slide" id="slide-6">
+    <div class="slide-tag">How It Works</div>
+    <h2>RAG — <span class="accent">Retrieval-Augmented Generation</span></h2>
+    <div class="big-subtitle" style="font-size:16px;margin-top:8px">The model doesn't memorise docs. It finds the right chunks and generates an answer from them.</div>
+    <div class="flow" style="margin-top:32px">
+      <div class="flow-box" style="border-color:#40a84b44">
+        <div style="color:#40a84b;font-weight:600">12 rdme-* repos</div>
+        <div class="small">GitHub</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div>Chunker</div>
+        <div class="small">13,466 chunks</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div>Embedder</div>
+        <div class="small">384-dim vectors</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:#60a5fa44">
+        <div style="color:#60a5fa">FAISS Index</div>
+        <div class="small">Artifactory</div>
+      </div>
+    </div>
+    <div style="margin-top:8px;color:#40a84b;font-size:20px">↓</div>
+    <div class="flow" style="margin-top:4px">
+      <div class="flow-box">
+        <div>User query</div>
+        <div class="small">jf chat "..."</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:#60a5fa44">
+        <div style="color:#60a5fa">FAISS search</div>
+        <div class="small">top-3 chunks</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:#a78bfa44">
+        <div style="color:#a78bfa">Llama 3 8B</div>
+        <div class="small">generates answer</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="border-color:#40a84b44">
+        <div style="color:#40a84b">Answer</div>
+        <div class="small">streams to CLI</div>
+      </div>
+    </div>
+    <div style="margin-top:20px;background:#0d2818;border:1px solid #1a4a2a;border-radius:8px;padding:10px 20px;font-size:13px;color:#6ee7b7">
+      The model only knows what's in the retrieved chunks — grounded answers, no hallucination from outdated training data
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Zero cost -->
+  <div class="slide" id="slide-7">
+    <div class="slide-tag">Economics</div>
+    <h2>Zero cost <span class="yellow">per query</span></h2>
+    <div class="big-subtitle" style="font-size:16px;margin-top:8px">No third-party AI API. No per-token billing. No data leaving JFrog infrastructure.</div>
+    <div style="margin-top:32px;width:100%;max-width:720px">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Approach</th>
+            <th>Cost per 1M queries</th>
+            <th>Data privacy</th>
+            <th>Offline support</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>OpenAI GPT-4o</td>
+            <td style="color:#f87171">~$5,000–15,000</td>
+            <td><span class="badge badge-red">Leaves JFrog infra</span></td>
+            <td><span class="badge badge-red">No</span></td>
+          </tr>
+          <tr>
+            <td>Anthropic Claude</td>
+            <td style="color:#f87171">~$3,000–9,000</td>
+            <td><span class="badge badge-red">Leaves JFrog infra</span></td>
+            <td><span class="badge badge-red">No</span></td>
+          </tr>
+          <tr>
+            <td>Self-hosted GPT-J</td>
+            <td style="color:#f59e0b">Infra cost only</td>
+            <td><span class="badge badge-yellow">On-prem</span></td>
+            <td><span class="badge badge-yellow">Partial</span></td>
+          </tr>
+          <tr class="highlight-row">
+            <td>✦ jf chat (Llama 3 + RAG)</td>
+            <td>$0 per query</td>
+            <td><span class="badge badge-green">Fully local</span></td>
+            <td><span class="badge badge-green">Yes</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:16px;background:#161b22;border:1px solid #21262d;border-radius:8px;padding:12px 20px;font-size:12px;color:#8b949e">
+        At 10,000 daily active users × 5 queries/day = 50M queries/month. OpenAI cost: <span style="color:#f87171">$250k–750k/month</span>. jf chat cost: <span class="accent">$0</span>.
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Key Benefits -->
+  <div class="slide" id="slide-8">
+    <div class="slide-tag">Key Benefits</div>
+    <h2>Built for <span class="accent">JFrog developers</span></h2>
+    <div class="cards-grid" style="margin-top:32px">
+      <div class="card">
+        <div class="card-icon">💰</div>
+        <h3 class="accent">Zero cost per query</h3>
+        <p>Open-source Llama 3 model. No API billing. No per-token charges. Ever.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3 class="blue">Fully private</h3>
+        <p>Model runs on JFrog infrastructure. User queries never leave your environment.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📚</div>
+        <h3 class="purple">13,466 doc chunks</h3>
+        <p>Covers Artifactory, Xray, Pipelines, Security, Governance, and 7 more products.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💬</div>
+        <h3 class="accent">Multi-turn conversation</h3>
+        <p>Follow-up questions remember context. Ask "what about snapshots?" after a Maven answer.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔗</div>
+        <h3 class="yellow">Source citations</h3>
+        <p>Every answer shows which doc file it came from. Grounded, verifiable, trustworthy.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3 class="blue">Native CLI integration</h3>
+        <p>Works in jfrog-cli today. One flag: <code style="color:#40a84b;font-size:11px">jf chat --interactive</code>. No new tools to install.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Technical Architecture -->
+  <div class="slide" id="slide-9">
+    <div class="slide-tag">Technical Architecture</div>
+    <h2>Three components, <span class="purple">clean separation</span></h2>
+    <div class="arch-grid" style="margin-top:28px">
+      <div class="arch-box" style="border-color:#40a84b44">
+        <div class="repo-tag">Indexer</div>
+        <h4 class="accent">jfrog-ai-indexer</h4>
+        <div class="file-list">
+          <div><span class="fn">chunker.py</span> — markdown → chunks</div>
+          <div><span class="fn">embedder.py</span> — sentence-transformers</div>
+          <div><span class="fn">index_builder.py</span> — FAISS build</div>
+          <div><span class="fn">uploader.py</span> — Artifactory upload</div>
+          <div><span class="fn">generate_pairs.py</span> — training data</div>
+          <div style="margin-top:6px;color:#40a84b;font-size:10px">↻ GitHub Actions on doc merge</div>
+        </div>
+      </div>
+      <div class="arch-box" style="border-color:#60a5fa44">
+        <div class="repo-tag">Server</div>
+        <h4 class="blue">jfrog-ai-server</h4>
+        <div class="file-list">
+          <div><span class="fn">search.py</span> — FAISS query</div>
+          <div><span class="fn">prompt.py</span> — prompt builder</div>
+          <div><span class="fn">llm.py</span> — Llama 3 8B GGUF</div>
+          <div><span class="fn">main.py</span> — FastAPI + SSE</div>
+          <div><span class="fn">Dockerfile</span> — container</div>
+          <div style="margin-top:6px;color:#60a5fa;font-size:10px">POST /v1/chat → SSE stream</div>
+        </div>
+      </div>
+      <div class="arch-box" style="border-color:#a78bfa44">
+        <div class="repo-tag">CLI</div>
+        <h4 class="purple">jfrog-cli (Go)</h4>
+        <div class="file-list">
+          <div><span class="fn">cli.go</span> — Command()</div>
+          <div><span class="fn">client.go</span> — SSE reader</div>
+          <div><span class="fn">interactive.go</span> — multi-turn</div>
+          <div><span class="fn">models.go</span> — ChatRequest</div>
+          <div style="margin-top:6px;color:#a78bfa;font-size:10px">jf chat "..." · jf chat -i</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <span class="badge badge-green">Python 3.11</span>
+      <span class="badge" style="background:#1a1f35;color:#60a5fa;border:1px solid #2a3055">Go 1.26</span>
+      <span class="badge" style="background:#1a1535;color:#a78bfa;border:1px solid #2a2550">FAISS + sentence-transformers</span>
+      <span class="badge" style="background:#2a1f00;color:#f59e0b;border:1px solid #4a3800">Llama 3 8B Q4_K_M</span>
+      <span class="badge" style="background:#0d1a25;color:#38bdf8;border:1px solid #1a3045">FastAPI + SSE</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: Deployment on entplus -->
+  <div class="slide" id="slide-10">
+    <div class="slide-tag">Deployment</div>
+    <h2>Powered by <span class="accent">Artifactory</span></h2>
+    <div class="big-subtitle" style="font-size:15px;margin-top:8px">Model weights, vector index, and doc chunks stored as artifacts. Server pulls everything from entplus at startup.</div>
+    <div style="margin-top:28px;width:100%;max-width:760px">
+      <div class="deploy-flow">
+        <div class="deploy-row">
+          <div class="deploy-box art">
+            <div class="dlabel">Artifactory — entplus.jfrog.io/ai-chat/</div>
+            <div style="display:flex;gap:12px;margin-top:6px">
+              <span style="font-family:monospace;font-size:11px;color:#40a84b">faiss.index</span>
+              <span style="color:#30363d">·</span>
+              <span style="font-family:monospace;font-size:11px;color:#40a84b">chunks.json</span>
+              <span style="color:#30363d">·</span>
+              <span style="font-family:monospace;font-size:11px;color:#40a84b">llama3-8b-q4.gguf</span>
+            </div>
+          </div>
+        </div>
+        <div class="deploy-arrow-down">↓ pulls on startup</div>
+        <div class="deploy-row">
+          <div class="deploy-box" style="border-color:#60a5fa44">
+            <div class="dlabel">Inference Server (Docker · entplus infra)</div>
+            <div class="dval" style="margin-top:4px">entplus.jfrog.io/ai/v1/chat</div>
+          </div>
+        </div>
+        <div class="deploy-arrow-down">↓ HTTP POST (SSE)</div>
+        <div class="deploy-row" style="gap:8px">
+          <div class="deploy-box" style="text-align:center;font-size:11px">
+            <div style="color:#8b949e">Customer A</div>
+            <div class="dval" style="font-size:10px">jf chat "..."</div>
+          </div>
+          <div class="deploy-box" style="text-align:center;font-size:11px">
+            <div style="color:#8b949e">Customer B</div>
+            <div class="dval" style="font-size:10px">jf chat "..."</div>
+          </div>
+          <div class="deploy-box" style="text-align:center;font-size:11px">
+            <div style="color:#8b949e">Customer C</div>
+            <div class="dval" style="font-size:10px">jf chat "..."</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:12px 16px;font-size:12px">
+          <div style="color:#40a84b;font-weight:600;margin-bottom:4px">📦 Docs update flow</div>
+          <div class="subtle">rdme-* merge → GitHub Actions runs index.py → new faiss.index uploaded to Artifactory → server reloads index without restart</div>
+        </div>
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:12px 16px;font-size:12px">
+          <div style="color:#60a5fa;font-weight:600;margin-bottom:4px">🔐 Auth</div>
+          <div class="subtle">Every request authenticated via existing JFrog access token. No new API keys or accounts needed for end users.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: What we built + CTA -->
+  <div class="slide" id="slide-11">
+    <div class="slide-tag">Try It Today</div>
+    <h2>Built. Tested. <span class="accent">Ready to ship.</span></h2>
+    <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:32px;max-width:860px;width:100%;align-items:start">
+      <div>
+        <div style="color:#6b7280;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">What we built</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> 12 JFrog doc repos indexed</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> 13,466 searchable doc chunks</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> 12,124 Q&amp;A training pairs generated</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> FastAPI inference server (Docker)</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> jf chat command in jfrog-cli</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> --interactive multi-turn mode</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> GitHub Actions auto-reindexing</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="accent" style="font-size:16px">✓</span> Full test suite, all passing</div>
+        </div>
+      </div>
+      <div>
+        <div style="color:#6b7280;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">Try it now</div>
+        <div class="cta-terminal">
+          <div><span class="prompt">❯ </span><span class="cmd">jf chat "how do I..."</span></div>
+          <div style="margin-top:8px"><span class="prompt">❯ </span><span class="cmd">jf chat --interactive</span></div>
+          <div style="margin-top:8px"><span class="prompt">❯ </span><span class="cmd">jf chat "..." --show-sources</span></div>
+        </div>
+        <div style="margin-top:14px;background:#161b22;border:1px solid #21262d;border-radius:8px;padding:12px 16px">
+          <div style="color:#6b7280;font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Next steps</div>
+          <div style="font-size:12px;color:#8b949e;line-height:1.8">
+            → Deploy server on entplus.jfrog.io<br>
+            → Ship jf chat in next CLI release<br>
+            → Fine-tune model on 12k Q&amp;A pairs (v2)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<nav class="nav">
+  <button id="prev" onclick="navigate(-1)" disabled>← Prev</button>
+  <span class="slide-counter" id="counter">1 / 11</span>
+  <button id="next" onclick="navigate(1)">Next →</button>
+</nav>
+
+<script>
+  const total = 11;
+  let current = 1;
+
+  // Build dots
+  const dotsEl = document.getElementById('dots');
+  for (let i = 1; i <= total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 1 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function goTo(n) {
+    const prev = document.getElementById('slide-' + current);
+    prev.style.opacity = '0';
+    setTimeout(() => { prev.classList.remove('active'); }, 200);
+
+    current = n;
+    const next = document.getElementById('slide-' + current);
+    next.classList.add('active');
+    setTimeout(() => { next.style.opacity = '1'; }, 20);
+
+    document.getElementById('counter').textContent = current + ' / ' + total;
+    document.getElementById('prev').disabled = current === 1;
+    document.getElementById('next').disabled = current === total;
+
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i + 1 === current);
+    });
+  }
+
+  function navigate(dir) {
+    const n = current + dir;
+    if (n < 1 || n > total) return;
+    goTo(n);
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+  });
+</script>
+</body>
+</html>
